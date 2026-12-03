@@ -1,0 +1,16 @@
+{
+ "artifacts": {
+  "site-data.json": "sha256:4bb4d4da70992f40ef93d7cb3498e2af37491f730f06fa8560304fd396b0658b",
+  "sites.geojson": "sha256:f30cb7bae246057a723ecba39ccf9ee1ecfda1ae2bd609afa96c1e7b21d2bf0c",
+  "summary.json": "sha256:d240c1bbb709a7bc9b18d7d0c10e1231ee26a4b46eb5cc80e015e6ca3b3711a8"
+ },
+ "assessment_as_of": "2026-09-05",
+ "contract_digest": "sha256:801e26cc9af80ee169d26cb752203dd101fc42fa7b20bb311b6d591fc3e97138",
+ "contract_version": "dc-map/v0.3",
+ "fixture_format": "dc-map/site-fixture/v1",
+ "fixture_name": "nonempty",
+ "fixture_only": true,
+ "presentation_version": "dc-map/site-data/v2",
+ "release_id": "rel-934438eed4a28915b8e6bb4a",
+ "schema_version": 1
+}
