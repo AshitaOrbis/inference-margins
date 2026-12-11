@@ -2,6 +2,7 @@
    Spec: research/im-arc-t2-sections-memo.md §§1–3, §8 (2026-08-22). */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { publishedText } from "./inert-filter.mjs";
 const require = createRequire(import.meta.url);
 const E = require("../site/engine.js");
 const ED = require("../site/engine-data-v22.js");
@@ -606,6 +607,44 @@ function costs(def, s = state()) {
       && !t2Sources.includes(" (median)")
       && !t2Sources.includes(" bottom / median / top"),
     "T2 triple rendering still contains a raw object/arithmetic path or forbidden median label");
+}
+
+/* bq-3169: the report's strategic fleet is an explicit scenario, distinct from
+   the filtered NA blend. Keep its readings tied to their own algorithmic leads.
+   This belongs in the collected suite so the report cannot silently drift again. */
+{
+  const preset = E.PERSPECTIVES.find(p => p.id === "gptpro");
+  const defaultState = E.applyPresetSettings(opus, preset);
+  // Reconstruct rather than clone: the engine binds scenario context by object identity.
+  const zeroState = E.applyPresetSettings(opus, preset);
+  zeroState.trendMonths = 0;
+  const defaultReading = E.workload(defaultState);
+  const zeroReading = E.workload(zeroState);
+  const index = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+  const report = index.match(/<h3 id="s6">[\s\S]*?(?=<h3 id="s7">)/)?.[0] || "";
+  const text = publishedText(report);
+  const expected = `The activated GPT-5.6 Pro strategic-partner scenario preset lands at ~${(defaultReading.margin * 100).toFixed(2)}% with its default ${defaultState.trendMonths}-month algorithmic lead, or ~${(zeroReading.margin * 100).toFixed(2)}% at zero algorithmic lead`;
+  assert("bq-3169 section 6 labels both readings with their executed algorithmic leads",
+    text.includes(expected), expected);
+  assert("bq-3169 the section 6 load link selects the reproduced model and lens",
+    /class="load-op"[^>]*data-model="opus"[^>]*data-persp="gptpro"/.test(report));
+  const declared = { tpu7: 40, gb300: 25, gb200: 15, trn2: 15, h200: 5 };
+  assert("bq-3169 both readings preserve the five declared strategic legs, including Trainium2",
+    [defaultState, zeroState].every(s => Object.keys(s.blend).length === 5
+      && Object.entries(declared).every(([key, weight]) => s.blend[key] === weight))
+      && [defaultReading, zeroReading].every(w => w.fleetRenderable.totalLegs === 5
+        && w.fleetRenderable.renderableLegs === 5
+        && w.fleetRenderable.allLegsRenderableUnderPolicy));
+  assert("bq-3169 only the declared lead separates the two operating points",
+    defaultState.trendMonths > 0 && defaultState.trendRate === 3
+      && defaultReading.priceMix === zeroReading.priceMix
+      && close(defaultReading.margin,
+        1 - (1 - zeroReading.margin) / Math.pow(defaultState.trendRate, defaultState.trendMonths / 12)));
+  assert("bq-3169 section 6 retains the scenario and placement qualifications",
+    text.includes("all 5 of 5 declared fleet legs numerically renderable")
+      && text.includes("that remains a page-authored scenario, not convergence with the external 93% analysis")
+      && text.includes("unverified placement")
+      && [defaultReading, zeroReading].every(w => w.fleetRenderable.placementVerified === false));
 }
 
 console.log(failures ? `\n${failures} FLEET-SECTIONS T2 FAILURE(S)` : "\nALL FLEET-SECTIONS T2 TESTS PASS");

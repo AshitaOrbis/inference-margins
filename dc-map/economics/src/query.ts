@@ -4,7 +4,7 @@ import { canonical, validateComparison, addBands, mapBand } from './validate.js'
 import { evidenceIndex, objectValue } from './evidence.js';
 import { VERSION, ComparisonProfileSchema, type Receipt } from './types.js';
 import { priceTokenHere, compareScenarios, notApplicable, type ModeledValue } from './scenario.js';
-import { InputSchemas, TOOL_NAMES, toEnvelope, publishedSchemas, type ToolName, type ToolEnvelope, type ToolInputs } from './dto.js';
+import { InputSchemas, TOOL_NAMES, SiteSummarySchema, toEnvelope, publishedSchemas, type ToolName, type ToolEnvelope, type ToolInputs } from './dto.js';
 import type { EconomicsContext } from './legacy.js';
 import type { Site, Evidence, Bounds, Json } from './presentation.js';
 
@@ -75,7 +75,8 @@ export function createQueryLayer(release:Release,context?:EconomicsContext){
       dates.sort();const nextOffset=offset+page.length;
       const next=nextOffset<matching.length?'dcmap-v1:'+encodeURIComponent(JSON.stringify({version:1,release_id:release.manifest.release_id,manifest_hash:await manifestHash,query_hash:queryHash,offset:nextOffset})):null;
       return respond(tool,'ok',`${defaults.length} tracked physical sites match the dated evidence filters; ${matching.length} matching detail records and ${release.siteData.sites.length-matching.length} excluded records in ${release.manifest.release_id}.`,{
-        sites:page,coverage:{default_sites:defaults.length,returned_details:page.length,total_matching_details:matching.length,excluded_details:release.siteData.sites.length-matching.length,
+        sites:page.map(site=>Object.fromEntries(Object.keys(SiteSummarySchema.shape).map(key=>[key,site[key as keyof Site]]))),
+        coverage:{default_sites:defaults.length,returned_details:page.length,total_matching_details:matching.length,excluded_details:release.siteData.sites.length-matching.length,
           nonphysical_entities:matching.filter(s=>!s.identity_resolved&&s.entity_type!==null).length,unknown_capacity_sites:defaults.filter(s=>s.campus_capacity===null).length,
           bounded_capacity_sites:defaults.filter(s=>s.campus_capacity!==null&&s.campus_capacity.bounds.mid===null).length},
         capacity:{bounds,evidence_ids:[...unique.keys()].sort(),observation_date_range:dates.length?{start:dates[0],end:dates.at(-1)!}:null,

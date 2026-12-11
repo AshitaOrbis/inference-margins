@@ -2,7 +2,8 @@
 # Stateless plain Worker (createMcpHandler + WorkerTransport from agents/mcp): no Durable
 # Object, a fresh McpServer per request (required by MCP SDK >=1.26). Read-only, no auth,
 # no secrets — same exposure as the public site. Request bodies are never logged
-# (observability stays disabled; they may contain a caller's private negotiated rates).
+# (they may contain a caller's private negotiated rates). Observability is explicitly disabled
+# below; the deployed setting still needs an authenticated readback after release.
 name = "inference-margins-mcp"
 main = "src/index.ts"
 compatibility_date = "2026-06-11"
@@ -13,6 +14,9 @@ compatibility_flags = ["nodejs_compat"]
 # pinned here so a later `wrangler deploy` cannot silently re-enable it.
 workers_dev = false
 preview_urls = false
+
+[observability]
+enabled = false
 
 # --- Per-invocation CPU ceiling (commission im-t5-cpu-limits-20260901) -------
 # The account moved to Workers Paid on 2026-09-01. Paid's DEFAULT allowance is

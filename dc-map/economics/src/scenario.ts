@@ -20,7 +20,8 @@ export interface ScenarioResult {
   selection_receipt: Record<string, Json>; engine: {revision: string; data_as_of: string};
   coverage: {hardware: 'disclosed-key-count' | 'hypothetical' | 'unsplit' | 'unresolved'; provider_allocation: 'unresolved'; factual_coverage_increased: false};
   throughput: {input_tokens_per_second: number; output_tokens_per_second: number} | null;
-  /** DESIGN §6: price_token_from_site IS the run_scenario envelope with site/pool evidence. */
+  /** DESIGN §6: USD pricing carries the run_scenario envelope with site/pool evidence.
+   * Non-USD pricing suppresses that USD-specific envelope until explicit FX support exists. */
   run_scenario: RunScenarioEnvelope | null;
 }
 const scopeToComponents: Record<string, Array<typeof COMPONENTS[number]>> = {

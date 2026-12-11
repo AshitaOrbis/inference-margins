@@ -86,7 +86,7 @@ export function legacyState(profile: ComparisonProfile, context: EconomicsContex
   // applyPresetSettings mints the engine's private workload identity. Keep this object intact.
   return e.applyPresetSettings(m, p, trafficSelection(t));
 }
-/** The `run_scenario` response contract (mcp-server/src/tools/run_scenario.ts), reproduced from the
+/** The USD-only `run_scenario` response contract (mcp-server/src/tools/run_scenario.ts), reproduced from the
  * SAME engine for a site cost-pool scenario: field names and nesting mirror that tool's
  * structuredContent so U5 wires this through instead of reconciling a second envelope.
  *
@@ -143,7 +143,7 @@ export interface LegacyPrices {
   costs: Band; input: Band; output: Band; margins: {lo: number; mid: number; hi: number};
   throughput: {input_tokens_per_second: number; output_tokens_per_second: number};
   fleetRenderable: FleetRenderable; disclosure: string; selection_receipt: Record<string, Json>;
-  envelope(fusion: EnvelopeFusion): RunScenarioEnvelope;
+  envelope(fusion: EnvelopeFusion): RunScenarioEnvelope | null;
 }
 const round = (v: number): number => Math.round(v * 10) / 10;
 /** Mirrors run_scenario's serializeFormCorrectionDebt field-for-field. */
@@ -255,7 +255,10 @@ export function priceWithLegacy(profile: ComparisonProfile, context: EconomicsCo
      debt are read off a leg-isolated clone of this state — never off the model preset's declared
      fleet blend, which would describe a different object. The clone carries the supplied scenario
      context because structuredClone drops the engine's identity association. */
-  const envelope = (fusion: EnvelopeFusion): RunScenarioEnvelope => {
+  const envelope = (fusion: EnvelopeFusion): RunScenarioEnvelope | null => {
+    // Costs retain the profile's native currency while engine revenue is USD. Without an
+    // explicit FX conversion, none of this USD-specific cost/margin envelope is applicable.
+    if (profile.currency !== 'USD') return null;
     const single: State = structuredClone(state);
     single.blend = Object.fromEntries(Object.keys(state.blend as Record<string, number>).map(k => [k, k === profile.hardware_key ? 100 : 0]));
     const feas = e.feasibility(single, scenarioContext);

@@ -129,7 +129,7 @@ function loadHeldLines() {
   try { return JSON.parse(readFileSync(join(PROJECT_ROOT, "scripts/internal-refs-held.json"), "utf8")); }
   catch (error) { if (error.code === "ENOENT") return []; throw error; }
 }
-function heldLineKey(path, line, sha256) { return `${path}:${line}:${sha256}`; }
+function heldLineKey(path, sha256) { return `${path}:${sha256}`; }
 function hashLineBytes(bytes) {
   const hashes = [];
   let start = 0;
@@ -146,13 +146,20 @@ export function scanInternalRefTree(directory, options = {}) {
   const hits = [], held = [];
   let exemptions;
   try {
-    const entries = options.heldLines ?? loadHeldLines();
-    if (!Array.isArray(entries) || entries.some(entry => !entry || typeof entry.path !== "string"
+    const entries = options.heldLines === undefined ? loadHeldLines() : options.heldLines;
+    if (!Array.isArray(entries) || entries.some(entry => !entry || typeof entry !== "object" || Array.isArray(entry)
+      || typeof entry.path !== "string" || !entry.path
       || entry.path.startsWith("/") || entry.path.split("/").includes("..")
-      || !Number.isSafeInteger(entry.line) || entry.line < 1
-      || !/^[a-f0-9]{64}$/.test(entry.sha256) || entry.reason !== "held for the author's decision"))
+      || ("line" in entry && (!Number.isSafeInteger(entry.line) || entry.line < 1))
+      || typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256) || entry.reason !== "held for the author's decision"))
       throw new Error("invalid held-lines manifest");
-    exemptions = new Set(entries.map(entry => heldLineKey(entry.path, entry.line, entry.sha256)));
+    // A legacy positive line hint is validated above but never identifies content.
+    // exemptions is a Map of manifest key -> occurrence count.
+    exemptions = new Map();
+    for (const entry of entries) {
+      const key = heldLineKey(entry.path, entry.sha256);
+      exemptions.set(key, (exemptions.get(key) ?? 0) + 1);
+    }
   } catch {
     return { status: 2, stdout: "", stderr: "check-no-internal-refs: cannot read a valid held-lines manifest" };
   }
@@ -170,12 +177,24 @@ export function scanInternalRefTree(directory, options = {}) {
       scanned++;
       const bytes = readFileSync(path), hashes = hashLineBytes(bytes), raw = bytes.toString("utf8");
       const servedPath = relative(pathRoot, path).split("\\").join("/");
+      // Bind allowances to physical occurrences once, so overlapping hits share eligibility.
+      // Each file and each scan starts with fresh counts; identical extra lines remain unheld.
+      const remaining = new Map(exemptions);
+      const eligibleLines = new Set();
+      for (const [index, hash] of hashes.entries()) {
+        const key = heldLineKey(servedPath, hash);
+        const left = remaining.get(key) ?? 0;
+        if (left > 0) {
+          eligibleLines.add(index + 1);
+          remaining.set(key, left - 1);
+        }
+      }
       for (const hit of findInternalRefs(bytes)) {
         const diagnostic = `${relative(root, path)}:${hit.line}: ${hit.shape}`;
         // A multiline reference is held only while every line it consumes is unchanged.
         const lineCount = raw.slice(hit.index, hit.index + hit.length).split("\n").length;
         const isHeld = Array.from({ length: lineCount }, (_, offset) => hit.line + offset)
-          .every(line => exemptions.has(heldLineKey(servedPath, line, hashes[line - 1])));
+          .every(line => eligibleLines.has(line));
         if (isHeld)
           held.push(`${diagnostic} (held for the author's decision)`);
         else hits.push(diagnostic);

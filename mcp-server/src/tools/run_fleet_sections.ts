@@ -221,9 +221,20 @@ export function handler(args: Args): ToolResult {
        four-part rows without touching this tool. */
     /* The update of 2026-08-24: derived by the one resolver, never read off a stored row. */
     const presetCoverage = E.coverageSentenceParts(E.coverageForPreset(model.id) ?? {});
-    const share = shareUrl(base, model.id, perspective.id,
-      { mode: tr.mode, profileId: tr.profileId, ioRatio: tr.ioRatio, cacheHit: tr.cacheHit },
-      null, { fleet: fleet.id, totalCase: "custom" }, { customFleet: fleet });
+    // A by-value fleet is a divergent edit even when its aggregate blend equals
+    // the preset: section rents and other economics live outside the state diff.
+    // Match run_scenario's fleet-selection rule, including the no-dive fallback.
+    const replayDiverges = perspective.kind === "replay"
+      && !(perspective.id === "dive" && !model.dive);
+    const explDiverges = perspective.kind === "exploration";
+    const modified = replayDiverges || explDiverges;
+    const sharePerspective = replayDiverges ? "__modified"
+      : explDiverges ? "__modified-exploration" : perspective.id;
+    const share = shareUrl(base, model.id, sharePerspective,
+      modified ? { mode: "custom", profileId: null, ioRatio: base.ioRatio, cacheHit: base.cacheHit }
+        : { mode: tr.mode, profileId: tr.profileId, ioRatio: tr.ioRatio, cacheHit: tr.cacheHit },
+      replayDiverges ? perspective.name : explDiverges ? perspective.id : null,
+      { fleet: fleet.id, totalCase: "custom" }, { customFleet: fleet });
 
     const central = centralForModel(model);
     const comparison = mintCentralComparison(model, central.state, central.pct, central.fleetRenderable);
@@ -249,7 +260,12 @@ export function handler(args: Args): ToolResult {
         .map((section) => section.receipt_sentence),
       ...compositionReceipts.map((receipt) => receipt.sentence as string),
     ].join(" · ");
-    const sentence = `Policy-scenario output for ${model.name} under ${perspective.name}: `
+    const identityLabel = replayDiverges
+      ? `MODIFIED SCENARIO derived from ${perspective.name} (replay attribution removed)`
+      : explDiverges
+        ? `MODIFIED RANGE EXPLORATION derived from ${perspective.subtitle ?? perspective.id} (route identity and ranking metadata removed)`
+        : perspective.name;
+    const sentence = `Policy-scenario output for ${model.name} under ${identityLabel}: `
       + `${fleet.sections.length} fleet section(s) blend to ${round(blendedWorkload.margin * 100)}% modeled unit direct-serving contribution margin `
       + `(bottom ${blended.margin.low}%, middle assumption ${blended.margin.mid}%, top ${blended.margin.high}%) `
       + `at $${blended.cost_per_mtok.mid}/M tokens. Coverage of the MODELED blend: ${coverage.sentence}. `

@@ -1153,6 +1153,22 @@ assert("dsv4's own blend beats replay's under 'deepseek'", settings("dsv4", "dee
       sameSet(cspScriptHashes, expectedScriptHashes), JSON.stringify([...cspScriptHashes]));
     assert("served CSP style-src allows EXACTLY the reviewed inline-style hashes (no stale extras)",
       sameSet(cspStyleHashes, expectedStyleHashes), JSON.stringify([...cspStyleHashes]));
+    const directiveSources = name => new Set((csp.split(";").map(s => s.trim())
+      .find(s => s.startsWith(name + " ")) || "").split(/\s+/).slice(1));
+    // Cloudflare injects the loader at the edge; its collection request needs a separate allowance.
+    const expectedScriptSources = new Set([
+      "'self'", ...[...expectedScriptHashes].map(hash => `'${hash}'`),
+      "https://challenges.cloudflare.com", "https://static.cloudflareinsights.com",
+    ]);
+    const expectedConnectSources = new Set([
+      "'self'", "https://feedback.ashitaorbis.com", "https://cloudflareinsights.com",
+    ]);
+    assert("served CSP permits the Web Analytics loader with only the reviewed script sources",
+      sameSet(directiveSources("script-src"), expectedScriptSources),
+      JSON.stringify([...directiveSources("script-src")]));
+    assert("served CSP permits Web Analytics collection with only the reviewed connection sources",
+      sameSet(directiveSources("connect-src"), expectedConnectSources),
+      JSON.stringify([...directiveSources("connect-src")]));
     assert("served CSP defaults closed and permits only reviewed script/style bodies",
       /default-src 'self'/.test(csp)
         && !/'unsafe-inline'|'unsafe-eval'/.test(csp)

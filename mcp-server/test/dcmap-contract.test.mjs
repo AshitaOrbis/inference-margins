@@ -137,6 +137,35 @@ test("price_token_from_site reproduces the committed parity vector exactly — s
     "a priced result is modeled even when every input it consumed was disclosed");
 });
 
+for (const currency of ["CAD", "EUR"]) test(`price_token_from_site keeps ${currency} hosting costs out of USD fields`, async () => {
+  const scenario = bundle();
+  scenario.comparison.parameters = { ...scenario.comparison.parameters, currency,
+    perspective: "tenant-powered-space-or-hosting", procurement: "committed-planning-rent" };
+  scenario.assumptions.push({ id: "rent", description: "Synthetic all-inclusive hosting quote",
+    scope: "modeled", evidence_ids: [] });
+  scenario.pool.rent = { kind: "hosting", annual_amount: { lo: 1000000, mid: 1000000, hi: 1000000 },
+    currency, price_year: 2026, state: "executed", commencement: "2026-01-01", term_years: 2,
+    escalation: { annual_fraction: 0, assumption_id: "rent" },
+    includes: ["electricity", "hardware", "network", "facility-recovery", "support", "cooling", "water", "taxes"],
+    excludes: [], provenance: { kind: "assumption", assumption_id: "rent" } };
+  scenario.pool.electricity.tariff_ref = null;
+  scenario.pool.electricity.applicability_ref = null;
+  const result = await h.call("price_token_from_site", { scenario });
+  const response = sc(result);
+  assert.equal(result.isError, undefined);
+  assert.equal(response.status, "modeled");
+  assert.equal(response.data.status, "modeled");
+  assert.deepEqual(response.data.missing, []);
+  assert.equal(response.data.annual_cost.mid, 1000000);
+  assert.equal(response.data.value.unit, `${currency}/million-tokens`);
+  assert.ok(response.data.value.band.mid > 0);
+  assert.equal(response.data.margin, null);
+  assert.equal(response.data.selection_receipt.state, "not-applicable");
+  assert.equal(response.selection_receipt.state, "not-applicable");
+  assert.equal(response.data.run_scenario, null);
+  assert.ok(!JSON.stringify(result).includes("_usd_per_mtok"));
+});
+
 test("an insufficient-evidence price NAMES its missing components and is not a tool error", async () => {
   const incomplete = bundle();
   incomplete.pool.verified_zero_components = [];
@@ -260,8 +289,8 @@ test("a malformed request never computes: the transport rejects it, and so does 
   assert.equal(sc(layerRejected).data, null, "an invalid request still returned data");
 });
 
-test("list_scenario_space carries the dc-map block additively — the original keys are untouched", async () => {
-  const space = sc(await h.call("list_scenario_space", {}));
+test("list_scenario_space bulk export carries the dc-map block — the original keys are untouched", async () => {
+  const space = sc(await h.call("list_scenario_space", { section: "all" }));
   for (const key of ["models", "perspectives", "traffic_profiles", "margin_buckets", "override_bounds",
     "reports", "fleets", "dc_registry", "coverage_ledgers", "evidence_schema", "rent_quotes",
     "planning_policy", "regions", "sections_schema", "band_schema", "defaults", "metric_definition"]) {

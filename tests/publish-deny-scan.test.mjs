@@ -40,7 +40,14 @@ const prov = provenance("publish-deny-scan", assert);
 const HOME_PATH = ["", "home", "synthetic-user", "private", "notes.md"].join("/");  // deny pattern (3)
 const EMAIL_UPPER = "synthetic" + "@" + "GMAIL" + "." + "COM";                      // deny pattern (2)
 
-prov.gate("scripts/publish.sh", 31, (publisher) => {  // 29 + 2 (2026-09-20, im-repo-replacement):
+const FREE_MAIL_DOMAINS = [
+  ...["gmail", "googlemail", "outlook", "hotmail", "live", "yahoo", "icloud",
+    "me", "mac", "proton", "protonmail", "gmx", "aol", "fastmail"].map((s) => s + ".com"),
+  "proton.me", "protonmail.ch", "gmx.de", "gmx.net", "fastmail.fm",
+];
+
+// 31 standing assertions + 19 provider groups + alias derivation + alias + four F4 + four negatives.
+prov.gate("scripts/publish.sh", 60, (publisher) => {
   // the single-point exit-status interpretation, and the "any unexpected status is a refusal" rule.
   /* --- structural: every grep inside deny_scan reads binary files as text ---
      WIDENED 2026-09-20 (im-repo-replacement): the three DETECTING scans now go through a
@@ -159,6 +166,55 @@ prov.gate("scripts/publish.sh", 31, (publisher) => {  // 29 + 2 (2026-09-20, im-
   prov.assert("an address that appears only in a FILENAME is caught",
     namedRun.rc === 1 && /PATHNAME/.test(namedRun.out), namedRun.out);
   rmSync(named, { recursive: true, force: true });
+
+  /* Synthetic addresses exist only in disposable runtime fixtures. */
+  const exerciseEmail = (value, location) => {
+    const fixture = tree((root) => writeFileSync(join(root, "sub",
+      location === "pathname" ? value + ".txt" : "contact.txt"),
+    location === "contents" ? value + "\n" : "ok\n"));
+    const result = run(fixture);
+    rmSync(fixture, { recursive: true, force: true });
+    return result;
+  };
+  for (const domain of FREE_MAIL_DOMAINS) {
+    const literal = "coverage-control" + "@" + domain;
+    const forms = [literal, literal.replace("@", "%40"),
+      literal.replaceAll(".", "%2e"), literal.replace("@", "%40").replaceAll(".", "%2E"),
+      literal.toUpperCase()];
+    const results = forms.flatMap((value) => ["contents", "pathname"].map((location) => {
+      const result = exerciseEmail(value, location);
+      return result.rc === 1 && (location === "contents"
+        ? /personal-looking email/.test(result.out) : /PATHNAME/.test(result.out));
+    }));
+    prov.assert(`synthetic provider group ${FREE_MAIL_DOMAINS.indexOf(domain) + 1}`,
+      results.length === 10 && results.every(Boolean), JSON.stringify(results));
+  }
+  /* The declared alias is read from the publisher's own known_email at run time: this file ships
+     publicly and must not carry it (the publisher is private and absent from the public snapshot). */
+  const knownArm = publisher.match(/known_email='\(\^\|\[\^[^\]]*\]\)\(([A-Za-z0-9]+)\)/);
+  const declaredAlias = knownArm ? knownArm[1] : "";
+  prov.assert("declared alias derived from the publisher at run time", declaredAlias.length > 0);
+  const aliasResults = ["contents", "pathname"].map((location) => {
+    const result = exerciseEmail(declaredAlias + "@" + "example.org", location);
+    return result.rc === 1 && (location === "contents"
+      ? /personal-looking email/.test(result.out) : /PATHNAME/.test(result.out));
+  });
+  prov.assert("declared alias at reserved domain", aliasResults.every(Boolean), JSON.stringify(aliasResults));
+  for (const suffix of ["letters", "7", "-tail"]) {
+    const results = ["contents", "pathname"].map((location) => {
+      const result = exerciseEmail("coverage-control" + "@" + "gmail" + ".com" + suffix, location);
+      return result.rc === 1;
+    });
+    prov.assert(`F4 suffix ${suffix}`, results.every(Boolean), JSON.stringify(results));
+  }
+  prov.assert("F4 bare provider domain pathname",
+    exerciseEmail("gmail" + ".com", "pathname").rc === 1);
+  const negatives = ["example.org", "me." + "company", "outlook." + "company", "fastmail.fm" + "company"];
+  for (const [index, domain] of negatives.entries()) {
+    const results = ["contents", "pathname"].map((location) =>
+      exerciseEmail("coverage-control" + "@" + domain, location).rc === 0);
+    prov.assert(`negative email control ${index + 1}`, results.every(Boolean), JSON.stringify(results));
+  }
 
   /* --- the stage-hygiene rules folded in the same round --- */
   const hygiene = publisher.slice(publisher.indexOf("assert_stage_hygiene() {"),

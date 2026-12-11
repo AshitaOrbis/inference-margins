@@ -436,6 +436,10 @@ const MODELS = [
     tariff: {
       current: { priceIn: 2, priceOut: 10, effectiveFrom: "2026-08-10", status: "standard",
                  sources: [
+                   { url: "https://platform.claude.com/docs/en/about-claude/pricing", observedAt: "2026-12-11",
+                     quote: "Model pricing. Name | Input | Output | 5m writes | 1h writes | Hits and refreshes. Claude Sonnet 5 | $2 / MTok | $10 / MTok | $2.50 / MTok | $4 / MTok | $0.20 / MTok" },
+                   { url: "https://www.anthropic.com/news/claude-sonnet-5", observedAt: "2026-12-11",
+                     quote: "Edit August 10, 2026: Sonnet 5's introductory pricing of $2 per million input tokens and $10 per million output tokens is now permanent. The standard pricing of $3 input / $15 output previously set to take effect September 1 no longer applies." },
                    { url: "https://platform.claude.com/docs/en/about-claude/pricing", observedAt: "2026-11-08",
                      quote: "Model pricing. Name | Input | Output | 5m writes | 1h writes | Hits and refreshes. Claude Sonnet 5 | $2 / MTok | $10 / MTok | $2.50 / MTok | $4 / MTok | $0.20 / MTok" },
                    { url: "https://www.anthropic.com/news/claude-sonnet-5", observedAt: "2026-11-08",
@@ -450,9 +454,9 @@ const MODELS = [
                      quote: "Edit August 10, 2026: Sonnet 5's introductory pricing of $2 per million input tokens and $10 per million output tokens is now permanent. The standard pricing of $3 input / $15 output previously set to take effect September 1 no longer applies." },
                  ] },
       scheduled: [],
-      verification: { verifiedAt: "2026-11-08", reverifyBy: "2026-12-08", owner: "inference-margins",
+      verification: { verifiedAt: "2026-12-11", reverifyBy: "2027-01-10", owner: "inference-margins",
                       procedure: "the tariff-verification procedure in this project's backlog (BACKLOG.md section 2)",
-                      queueId: "Q-LEG-2026-11-08-TARIFF-REVERIFY" },
+                      queueId: "Q-LEG-2026-12-11-TARIFF-REVERIFY" },
       history: [
         { kind: "cancelled-transition", announcedEffectiveFrom: "2026-09-01", priceIn: 3, priceOut: 15,
           cancelledAt: "2026-08-10",
@@ -481,6 +485,8 @@ const MODELS = [
     tariff: {
       current: { priceIn: 2, priceOut: 6, effectiveFrom: "2026-07-08", status: "standard",
                  sources: [
+                   { url: "https://docs.x.ai/developers/models/grok-4.5", observedAt: "2026-12-11",
+                     quote: "Pricing Input tokens $2.00 / 1M tokens Cached input tokens $0.30 / 1M tokens Output tokens $6.00 / 1M tokens" },
                    { url: "https://docs.x.ai/developers/models/grok-4.5", observedAt: "2026-11-08",
                      quote: "Pricing Input Tokens $2.00 / 1M tokens Cached tokens $0.30 / 1M tokens Output Tokens $6.00 / 1M tokens" },
                    { url: "https://docs.x.ai/developers/models/grok-4.5", observedAt: "2026-09-29",
@@ -489,9 +495,9 @@ const MODELS = [
                      quote: "Input $2.00 / Cached input $0.30 / Output $6.00 per 1M tokens (standard tier; a request reaching 200k prompt tokens is billed at $4.00 / $0.60 / $12.00 for all its tokens)." },
                  ] },
       scheduled: [],
-      verification: { verifiedAt: "2026-11-08", reverifyBy: "2026-12-08", owner: "inference-margins",
+      verification: { verifiedAt: "2026-12-11", reverifyBy: "2027-01-10", owner: "inference-margins",
                       procedure: "the tariff-verification procedure in this project's backlog (BACKLOG.md section 2)",
-                      queueId: "Q-LEG-2026-11-08-TARIFF-REVERIFY" },
+                      queueId: "Q-LEG-2026-12-11-TARIFF-REVERIFY" },
       knownStaleInputs: [
         /* CLOSED 2026-09-10 by the adopted decision. The
            adopted value IS the verified value now; the row is kept rather than deleted because the

@@ -235,8 +235,8 @@ async function handleSubmit(request, env) {
     return respond(request, env, 403, "Turnstile verification failed.");
   }
 
-  // (9) Reject exact duplicates (whitespace-normalized) that were already stored on a
-  // PRIOR day (fast path; the UNIQUE index on body_hash in schema.sql is the permanent
+  // (9) Reject exact duplicates (whitespace-normalized) that were already stored
+  // (fast path; the UNIQUE index on body_hash in schema.sql is the permanent
   // backstop). This alone does NOT close the concurrent-submission race — two requests
   // racing the SAME new body can both observe no row here before either has inserted
   // (bq-1015 / inference.feedback_dedupe_quota_race_01); step (10) closes that race.
@@ -261,10 +261,10 @@ async function handleSubmit(request, env) {
   const globalLimitResult = await rateLimitAllow(
     env, "global", dayWindow, globalLimit, 2 * 86_400_000, bodyHash
   );
-  if (globalLimitResult.duplicate) {
-    return respond(request, env, 409, "This feedback was already received.");
-  }
-  if (!globalLimitResult.ok) {
+  // A duplicate reservation proves only that quota was already charged, not that
+  // D1 stored the body. Retry the insert without another charge after a failed
+  // write; the UNIQUE body_hash index below rejects a truly stored duplicate.
+  if (!globalLimitResult.ok && !globalLimitResult.duplicate) {
     return respond(
       request, env, 429, "Submission volume cap reached — try again tomorrow."
     );
@@ -445,7 +445,8 @@ export class RateLimiterDO {
     if (!Array.isArray(rec.seen)) rec.seen = []; // records written before this field existed
 
     // bq-1015 / inference.feedback_dedupe_quota_race_01: a dedupeKey already charged this
-    // window is rejected WITHOUT touching the counter, so concurrent requests bearing the
+    // window is reported as reserved WITHOUT touching the counter. This is not proof
+    // of D1 persistence; callers may retry the insert. Concurrent requests bearing the
     // same key can never consume more than one slot between them — Workers serializes
     // fetch() calls into the same Durable Object instance (this get→put never interleaves
     // with another call to this same object), so this check-and-reserve is atomic.

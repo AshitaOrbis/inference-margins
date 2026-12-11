@@ -268,6 +268,8 @@ function validateCustomFleet(input, opts) {
   if (legacyV1) {
     if (!Array.isArray(input.legs) || input.legs.length > CF_MAX_LEGS) err("fleet.legs: array of 1–" + CF_MAX_LEGS + " required");
     validateLegs(input.legs, "fleet.legs", true);
+    // Rejected legs must not reach dropLegacyBasis (a null leg would throw there).
+    if (errors.length) return { ok: false, errors };
     sections = [{ id: "s1", label: "(whole fleet)", sharePct: 100, basis: "inherit",
       rent: null, electricity: null, pue: null, tco: null, dcRef: null, provenance: null,
       legs: Array.isArray(input.legs) ? input.legs.map(dropLegacyBasis) : [] }];

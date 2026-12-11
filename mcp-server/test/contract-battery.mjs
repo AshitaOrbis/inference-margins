@@ -1,6 +1,6 @@
 // Shared request battery: both contracts and public-text checks exercise the same inputs.
 export const contractBatteryCalls = [
-  ["list", "list_scenario_space", {}],
+  ["list", "list_scenario_space", { section: "all" }],
   ["claims_full", "query_margin_claims", {}],
   ["claims_b8090", "query_margin_claims", { bucket: "b8090" }],
   ["claims_b90", "query_margin_claims", { bucket: "b90plus" }],

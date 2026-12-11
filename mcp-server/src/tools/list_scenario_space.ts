@@ -5,8 +5,22 @@ import { E } from "../engine.js";
 import { envelope, registryReceipt, fuseUnit, flagshipCentralPct, flagshipCentralFleetRenderable, type ToolResult, registryEmitMeta, flagshipBaselineFragment } from "../shape.js";
 import { listReports } from "../reports.js";
 import { datacenterSpace } from "../dcmap/space.js";
+import { TOOL_NAMES } from "../dcmap/economics/dto.js";
+import { z } from "zod";
 
 export const name = "list_scenario_space";
+const SECTIONS = ["overview", "models", "perspectives", "traffic_profiles", "margin_buckets",
+  "override_bounds", "reports", "fleets", "company_models", "dc_registry", "coverage_ledgers",
+  "evidence_schema", "rent_quotes", "planning_policy", "tco_default_bands", "regions",
+  "sections_schema", "band_schema", "defaults", "metric_definition", "datacenters", "all"] as const;
+const DATACENTER_SCHEMAS = [...TOOL_NAMES, "scenario_bundle", "comparison_profile", "legacy_fleet_sections"] as const;
+const Input = z.object({
+  section: z.enum(SECTIONS).default("overview").describe(
+    "Default: compact overview with ids and section names. Select a registry for its full entries. "
+    + "'all' is an explicit bulk export and can exceed client output limits."),
+  datacenter_schema: z.enum(DATACENTER_SCHEMAS).optional().describe(
+    "Only with section='datacenters': return one producer schema. Omit to list ids and available schemas."),
+}).strict();
 /* One accessor so the policy name is read from the registry rather than restated here. */
 function receiptPlanningPolicy(): string {
   const receipt: any = E.registryPlanningRentReceipt("h100", E.DEFAULTS);
@@ -17,17 +31,21 @@ export const config = {
   title: "List the scenario space",
   description:
     "Discovery tool for the Frontier Inference Margins registry: every model preset, perspective (lens / replay / range-exploration), traffic profile, margin bucket, override bound and report id the other tools accept, plus the exact metric definition. This registry listing computes no result. Lead-sentence contract: quote or closely paraphrase the response's leading sentence; a bare number without its welded status is a misquote.",
-  inputSchema: {},
+  inputSchema: Input.shape,
   annotations: { readOnlyHint: true, openWorldHint: false },
 };
 
-/* Datacenter registry: additive only. The eight existing keys, their sentence and their receipt are unchanged; the
+/* Datacenter registry: the explicit bulk export retains the existing keys and receipts; the
    `datacenters` block is a NINTH key carrying the dc-map substrate's accepted ids, its published
    schemas, its metric definitions and its compatibility versions — read from the same U3 discovery
    call the browser reads, never restated here. Discovery is the enum source for the seven
    datacenter tools exactly as it is for the original eight, so an invalid-id error stays
    self-correcting. It is what makes this handler async; every caller in this repo already awaits. */
-export async function handler(): Promise<ToolResult> {
+export async function handler(args: unknown = {}): Promise<ToolResult> {
+  const { section, datacenter_schema } = Input.parse(args);
+  if (datacenter_schema && section !== "datacenters") {
+    throw new Error("Invalid request: datacenter_schema requires section='datacenters'.");
+  }
   const datacenters = await datacenterSpace();
   const models = E.MODELS.map((m) => ({
     id: m.id,
@@ -184,10 +202,7 @@ export async function handler(): Promise<ToolResult> {
     // weld all gate on the SAME central-eligibility decision the receipt uses.
     `${flagshipBaselineFragment()}.`;
 
-  return envelope(
-    sentence,
-    registryReceipt("scenario-space discovery — enumerates the registry, computes no estimate"),
-    {
+  const catalogue: Record<string, unknown> = {
       models,
       perspectives,
       traffic_profiles,
@@ -208,7 +223,36 @@ export async function handler(): Promise<ToolResult> {
       defaults: { basic_perspective: "gptpro-r3" },
       metric_definition: { title: E.TIPS.margin.t, body: E.TIPS.margin.b, cited_ranges: E.TIPS.margin.s },
       datacenters,
-    },
+  };
+  /* Keep the producer's schemas intact, but fetch only one at a time. The directory itself is
+     useful discovery; embedding every nested schema was the largest part of the old reply. */
+  const { schemas, ...dcSummary } = datacenters;
+  const schemaSet = schemas as Record<string, any> | null;
+  const available_schemas = DATACENTER_SCHEMAS.filter((key) =>
+    schemaSet?.tools?.[key] !== undefined || schemaSet?.[key] !== undefined);
+  const dcOverview = { ...dcSummary, available_schemas,
+    semantic_validation: schemaSet?.semantic_validation ?? null };
+  let payload: Record<string, unknown>;
+  if (section === "all") payload = catalogue;
+  else if (section === "overview") payload = {
+    models: models.map(({ note, ...entry }) => entry),
+    perspectives: perspectives.map(({ note, ...entry }) => entry),
+    traffic_profiles, margin_buckets, override_bounds, reports, fleets, company_models,
+    defaults: catalogue.defaults, metric_definition: catalogue.metric_definition,
+    datacenters: dcOverview,
+  };
+  else if (section === "datacenters") {
+    const selected = datacenter_schema && schemaSet
+      ? (schemaSet.tools?.[datacenter_schema] !== undefined
+        ? { tools: { [datacenter_schema]: schemaSet.tools[datacenter_schema] } }
+        : { [datacenter_schema]: schemaSet[datacenter_schema] }) : null;
+    payload = { datacenters: { ...dcOverview, ...(datacenter_schema ? { schemas: selected } : {}) } };
+  } else payload = { [section]: catalogue[section] };
+
+  return envelope(
+    sentence + ` Catalogue section: ${section}; select a named section for full entries.`,
+    registryReceipt("scenario-space discovery — enumerates the registry, computes no estimate"),
+    { ...payload, catalogue_section: section, available_sections: [...SECTIONS] },
     registryEmitMeta("list_scenario_space", "scenario-space discovery"),
   );
 }

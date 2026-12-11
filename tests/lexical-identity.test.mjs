@@ -136,7 +136,7 @@ const main = async () => {
     ["run_scenario custom", run({ model: "custom" })],
     ["explore_range b8090", explore({ range: "b8090" })],
     ["query_margin_claims default", claims({})],
-    ["list_scenario_space", list({})],
+    ["list_scenario_space", list({ section: "all" })],
     ["get_report report-s7", report({ id: "report-s7", max_chars: 4000 })],
     ["get_dossier opus", dossier({ type: "model", id: "opus" })],
   ];

@@ -3,7 +3,7 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import { ReleaseIdSchema } from './release.js';
 import { id, finite, nonnegative, BandSchema, ReceiptSchema, ScenarioBundleSchema, AssumptionSchema, ComparisonProfileSchema } from './types.js';
 import { ComparisonRequestSchema } from './scenario.js';
-import { SiteSchema, EvidenceSchema, ScheduleSchema, BoundsSchema, DateRangeSchema, OverlapSchema, JsonSchema } from './presentation.js';
+import { SiteSchema, EvidenceSchema, ScheduleSchema, BoundsSchema, DateRangeSchema, OverlapSchema, JsonSchema, type Site } from './presentation.js';
 
 export const TOOL_NAMES = ['list_datacenters','get_datacenter','rank_datacenters','datacenter_schedule',
   'datacenter_impact','datacenter_stakeholders','price_token_from_site','list_scenario_space'] as const;
@@ -13,7 +13,7 @@ export const ListDatacentersInputSchema = z.object({...requestedRelease,
   country: id.optional(), owner: id.optional(), status: id.optional(), query: z.string().max(500).optional(),
   min_capacity_mw: nonnegative.optional(), unknown_capacity: z.boolean().optional(),
   include_nonphysical: z.boolean().default(false), include_components: z.boolean().default(false),
-  limit: z.number().int().min(1).max(100).default(25), cursor: z.string().max(4000).optional(),
+  limit: z.number().int().min(1).max(100).default(3), cursor: z.string().max(4000).optional(),
 }).strict();
 export const GetDatacenterInputSchema = z.object({...requestedRelease,site_id:id}).strict();
 export const RankDatacentersInputSchema = ComparisonRequestSchema.extend({...requestedRelease,scenarios:z.array(ScenarioBundleSchema).min(1).max(100)}).strict();
@@ -46,8 +46,8 @@ export const SelectionReceiptSchema=z.union([NotApplicableSelectionSchema,Policy
 export type SelectionReceipt=z.infer<typeof SelectionReceiptSchema>;
 /** DESIGN §6: `price_token_from_site` is "the run_scenario envelope with site/pool evidence". The
  * existing run_scenario structuredContent (mcp-server/src/tools/run_scenario.ts) rides along as a
- * named sub-object, so U5 wires one envelope rather than reconciling two. Eight fields diverge from
- * that contract's semantics — the five transport-boundary nulls (central_comparator, share_url,
+ * named sub-object for USD results; non-USD results suppress it until explicit FX support exists.
+ * Eight fields diverge from that contract's semantics — the five transport-boundary nulls (central_comparator, share_url,
  * claims, claims_sidecar, site) plus lens_span.span, headline.value and headline.cited_range_context
  * — each named in full on `RunScenarioEnvelope` in src/legacy.ts. */
 export const RunScenarioEnvelopeSchema=z.object({
@@ -80,9 +80,10 @@ const ScenarioResultObjectSchema=z.object({status:z.enum(['modeled','insufficien
 const scenarioInvariants=(v:z.infer<typeof ScenarioResultObjectSchema>,ctx:z.RefinementCtx)=>{
   if(v.status==='modeled'&&(!v.value||!v.annual_cost||v.missing.length))ctx.addIssue({code:'custom',message:'modeled result requires complete value and no missing components'});
   if(v.status==='insufficient-evidence'&&(v.value||v.annual_cost||!v.missing.length))ctx.addIssue({code:'custom',message:'insufficient evidence suppresses complete costs and names missing components'});
+  if(v.run_scenario&&v.value?.unit!=='USD/million-tokens')ctx.addIssue({code:'custom',message:'the USD run_scenario envelope requires USD/million-tokens costs'});
 };
 export const ScenarioResultSchema=ScenarioResultObjectSchema.superRefine((v,ctx)=>{scenarioInvariants(v,ctx);
-  if(v.status==='modeled'&&!v.run_scenario)ctx.addIssue({code:'custom',message:'a modeled priced result carries the run_scenario envelope'});});
+  if(v.status==='modeled'&&v.value?.unit==='USD/million-tokens'&&!v.run_scenario)ctx.addIssue({code:'custom',message:'a modeled USD priced result carries the run_scenario envelope'});});
 /** A comparison reads bands and overlap groups, never a per-scenario envelope; carrying one on each
  * entry more than doubles every result in the payload, so the entries state that it is absent. */
 export const ComparisonScenarioSchema=ScenarioResultObjectSchema.superRefine((v,ctx)=>{scenarioInvariants(v,ctx);
@@ -95,7 +96,15 @@ export const ComparisonResultSchema=z.object({status:z.enum(['modeled','insuffic
 const capacity=z.object({bounds:BoundsSchema,evidence_ids:z.array(id),observation_date_range:DateRangeSchema.nullable(),exclusions:z.array(OverlapSchema),note:z.string()}).strict();
 const coverage=z.object({default_sites:nonnegative.int(),returned_details:nonnegative.int(),total_matching_details:nonnegative.int(),excluded_details:nonnegative.int(),
   nonphysical_entities:nonnegative.int(),unknown_capacity_sites:nonnegative.int(),bounded_capacity_sites:nonnegative.int()}).strict();
-export const ListDatacentersDataSchema=z.object({sites:z.array(SiteSchema),coverage,capacity,next_cursor:z.string().nullable()}).strict();
+/* Listings are navigation, not full dossiers: one site's evidence/gap history alone can exceed
+ * an MCP output limit. Pick the producer's own field validators; get_datacenter retains SiteSchema. */
+type SiteShape = {[K in keyof Site]: z.ZodType<Site[K]>};
+export const SiteSummarySchema=(SiteSchema as z.ZodObject<SiteShape>).pick({
+  slug:true,name:true,country:true,owner:true,entity_type:true,presentation_campus_id:true,
+  status_value:true,reviewed_at:true,identity_resolved:true,identity_promoted:true,operational:true,
+  estimate_only:true,lat:true,lng:true,publication:true,headline_mw:true,campus_capacity:true,evidence_mix:true,
+}).strict();
+export const ListDatacentersDataSchema=z.object({sites:z.array(SiteSummarySchema),coverage,capacity,next_cursor:z.string().nullable()}).strict();
 const unavailable=z.object({status:z.literal('not-exported'),reason:z.string()}).strict();
 export const GetDatacenterDataSchema=z.object({site:SiteSchema,promoted_evidence:z.array(EvidenceSchema),conflicts:unavailable,
   scenarios:z.array(ScenarioResultSchema),scenario_note:z.string()}).strict();

@@ -35,6 +35,27 @@ than clamped. A donor-specific value wins over the fleet-wide value, and an abso
 the registered or custom-fleet rent without any rental multiplier. No lab publishes what it pays,
 so these are caller-stated policy-scenario inputs, not observed contract prices.
 
+### `list_scenario_space`: overview and sections
+
+An omitted `section` returns a compact `overview`: accepted model/perspective ids and flags,
+traffic profiles, buckets, override bounds, report ids, fleets and the datacenter directory.
+Long model/perspective notes and the detailed evidence registries are available by selecting a
+named section. Each response lists `available_sections` and identifies its `catalogue_section`;
+the normal sentence, selection receipt, engine stamp and honest-labeling contract still apply.
+
+For example, request `{ "section": "models" }` for full model entries,
+`{ "section": "coverage_ledgers" }` for preset evidence, or `{ "section": "reports" }`
+for the report catalogue. `{ "section": "datacenters" }` returns release status, accepted ids,
+compatibility and `available_schemas`. Add `datacenter_schema` to fetch one unchanged producer
+schema, for example `{ "section": "datacenters", "datacenter_schema": "list_datacenters" }`.
+That selector is valid only with the datacenter section. A release refusal stays a refusal;
+discovery never substitutes a different release.
+
+`{ "section": "all" }` explicitly requests the former full catalogue. This bulk response can
+exceed an MCP client's output limit. Consumers that require the old complete payload must opt
+in; interactive clients should use the overview and individual sections. No client-specific
+output-limit override is needed for normal discovery.
+
 ### `adjust_rental_rate` and `what_changed`
 
 Supply `company`; optional `model` defaults to that company's flagship. Supply exactly one of
@@ -119,6 +140,14 @@ layer the browser calculator runs (`dc-map/economics`, U3). No forked enums and 
 receipts: the published input schemas ARE `dc-map/economics/src/dto.ts`'s `InputSchemas`, and every
 response body is that layer's own envelope, unmodified by this server.
 
+`list_datacenters` defaults to **3 detail records per page**. Follow `data.next_cursor` with the
+same filters to read the rest, or explicitly set `limit` (1–100). Coverage counts and capacity
+totals describe the full filter result on every page. Each site is a summary with identity,
+location, publication/operational status and the producer's unchanged capacity labels and evidence
+mix. Evidence histories, schedules and gaps are retrieved with `get_datacenter`, passing the
+summary's `slug` as `site_id`; those large fields no longer ride on a listing. An explicitly
+large page or a full evidence record can still exceed a client's output limit.
+
 **The release-id field.** Every datacenter response carries `release_id` — the one exact immutable
 substrate release it was computed from (`rel-` + 24 hex). A request naming a different release gets
 a typed `release-mismatch` and nothing else; a server that cannot open a release at all answers
@@ -147,7 +176,7 @@ are the entire point of the refusal.
 | `datacenter_schedule` | Baseline and revised targets, observed events and the producer's deterministic assessments. |
 | `datacenter_impact` | A replacement scenario: central vs allocation-adjusted, with `what_changed` receipts. |
 | `datacenter_stakeholders` | Dated typed relationships and contracts with their contractual state. |
-| `price_token_from_site` | The `run_scenario` envelope with site/pool evidence — a modeled cost per million tokens. |
+| `price_token_from_site` | Modeled native-currency cost per million tokens with site/pool evidence; USD results also carry the `run_scenario` envelope. |
 
 **`list_datacenters`** returns the physical sites that pass the whole identity predicate, filtered
 by country, owner, status, capacity floor, free text or explicitly by *unknown capacity*, and
@@ -201,8 +230,8 @@ the count of prospective or not-yet-executed records into the leading sentence r
 it in a field. The sentence also says, every time, that none of these records establish a serving
 allocation. Tenant lists are non-additive and a GPU vendor is not a tenant.
 
-**`price_token_from_site`** is *the `run_scenario` envelope with site and pool evidence*, not a
-second envelope: a modeled result carries a `run_scenario` sub-object whose keys and nesting are
+**`price_token_from_site`** carries the `run_scenario` envelope with site and pool evidence for USD
+costs: a modeled USD result carries a `run_scenario` sub-object whose keys and nesting are
 that tool's own `structuredContent`, read from the same engine over the leg-isolated state of the
 queried accelerator. It prices one named site/service-boundary cost pool — perspective, phase and
 coverage, disclosed key-level hardware counts, a complete bill from a promoted applicable tariff
@@ -212,7 +241,10 @@ every receipt. When a material component is missing, ambiguous or contradicted i
 transparent `insufficient-evidence` result that names the missing components instead of an all-in
 number. Unsplit mixed inventory stays unsplit; hypothetical hardware never raises factual coverage;
 financing commitments are never capex. Every priced result is **modeled**, even when every input it
-consumed was disclosed.
+consumed was disclosed. Non-USD results keep their native-currency cost band and unit but set
+`run_scenario: null`, `margin: null` and the selection receipt to `not-applicable`. The envelope
+uses USD-named cost fields and USD engine revenue; it is suppressed until an explicit FX
+conversion is supported.
 
 **Discovery.** `list_scenario_space` gained one additive key, `datacenters`, carrying the accepted
 ids (sites, hardware, models, traffic profiles, procurement bases, comparison profiles), the

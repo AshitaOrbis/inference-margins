@@ -3844,14 +3844,22 @@ function loadScenarioFromURL() {
   const tr0 = resolvedTraffic();
   const sane = sanitizeScenarioDiff(diff, tr0, S);
   const mm = currentModel(), pp = currentPersp();
-  const diverges = mm && pp && overlayDivergesFromReplay(mm, pp, sane.diff);
+  // A validated fleet identity can change economics without a numeric diff:
+  // cf: section rents/overrides travel by value, and named fleets reseed below.
+  // "preset" and a no-blend preset's default fleet are the unchanged baseline.
+  // "custom" names no fleet (fleetBaselineBlend returns null): its blend is the
+  // route's own plus the numeric diff, which the two checks below compare.
+  const fleetDiverges = meta.fleet.id !== "preset" && meta.fleet.id !== "custom"
+    && (meta.fleet.id !== DEFAULT_FLEET_ID || presetStackOwnsBlend(m, p));
+  const diverges = mm && pp && (overlayDivergesFromReplay(mm, pp, sane.diff)
+    || (pp.kind === "replay" && !(pp.id === "dive" && !mm.dive) && fleetDiverges));
   // P0-5 (URL overlay path): an overlay that moves any non-traffic field off the named
   // exploration route is a divergent edit — exit config identity, keep breadcrumb + restore.
   // (Traffic keys are excluded: the traffic-mix axis travels as identity in _meta.traffic and
   // composes with the route like it does with a lens; drift is displayed, not disguised.)
-  const expDiverges = mm && pp && pp.kind === "exploration" && Object.keys(sane.diff).some(k =>
+  const expDiverges = mm && pp && pp.kind === "exploration" && (fleetDiverges || Object.keys(sane.diff).some(k =>
     k !== "subPlan" && k !== "subUsage" && k !== "ioRatio" && k !== "cacheHit" &&
-    JSON.stringify(sane.diff[k]) !== JSON.stringify(S[k]));
+    JSON.stringify(sane.diff[k]) !== JSON.stringify(S[k])));
   /* PRODUCER 3 of 3 ([N-CORRECTION-LIFETIME] rule 1): an overlay on a named route. */
   clearActiveCorrection();
   Object.assign(S, structuredClone(sane.diff));
