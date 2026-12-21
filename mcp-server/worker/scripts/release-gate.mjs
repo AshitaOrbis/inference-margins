@@ -181,7 +181,12 @@ if (cmd === "--repin") {
           STALE      — the old build is still answering. Propagation is plausible: retry.
           BROKEN     — the NEW build is provably live and its compute path fails. That is not
                        propagation and no amount of waiting fixes it: fail IMMEDIATELY.
-          WRONG-BUILD— a healthy worker reporting a built_from we did not build: fail at once.
+          WRONG-BUILD— a healthy worker reporting a built_from we did not build: retried like STALE until
+                       the deadline, then a failure. (Until 2026-12-17 it failed at once; but a release that
+                       does not change the tool surface looks exactly like this while the previous build is
+                       still being served, and that lag was measured at about 40 s that day, so a correct
+                       release failed. Waiting cannot turn another build into a pass: only GREEN passes, and
+                       GREEN needs this build's own built_from.)
           GREEN      — identity matches, every expected tool is listed, both compute probes
                        returned real results, and final-answer carries no external hypothesis.
 
@@ -356,8 +361,9 @@ if (cmd === "--readback") {
     const surfaceIsNew = missing.length === 0;
 
     if (!isExpected) {
-      /* A healthy worker with the NEW tool surface but a foreign built_from is not lag —
-         nothing is going to turn it into our build. */
+      /* A healthy worker with the NEW tool surface but a foreign built_from: the previous build still
+         propagating out (a release that changes no tool has the same surface), or a wrong build. The loop
+         below waits it out to the deadline and then fails it under this class. */
       if (surfaceIsNew && repOk.ok && identity) {
         return { cls: "WRONG-BUILD", why: `live worker reports built_from ${identity}; this tree built ${expected}. ` +
           `The tool surface matches, so identity is the only thing that caught it.` };
@@ -702,17 +708,18 @@ if (cmd === "--readback") {
         `results; final-answer carries no external-hypothesis claim` + (waited ? ` (after ${(waited / 1000).toFixed(0)}s of propagation)` : ""));
       process.exit(0);
     }
-    /* BROKEN and WRONG-BUILD are terminal by construction — retrying them is how a gate
-       launders a breakage into a pass, which is exactly what happened on 2026-08-27. */
-    if (last.cls !== "STALE") die(`${last.cls} — ${last.why}`);
+    /* BROKEN is terminal by construction — retrying it is how a gate launders a breakage into a pass,
+       which is exactly what happened on 2026-08-27. WRONG-BUILD is waited out like STALE (see the header):
+       only this build's own identity can end the wait with a pass. */
+    if (last.cls !== "STALE" && last.cls !== "WRONG-BUILD") die(`${last.cls} — ${last.why}`);
     const left = DEADLINE_MS - (Date.now() - t0);
     if (left <= 0) break;
     const nap = Math.min(backoff, left);
-    console.log(`release-gate: STALE (${last.why}) — waiting ${(nap / 1000).toFixed(0)}s for propagation`);
+    console.log(`release-gate: ${last.cls} (${last.why}) — waiting ${(nap / 1000).toFixed(0)}s for propagation`);
     await new Promise(r => setTimeout(r, nap));
     waited += nap; backoff = Math.min(Math.round(backoff * 1.6), 30_000);
   }
-  die(`STALE at the deadline — the deployment did not propagate within ${(DEADLINE_MS / 1000).toFixed(0)}s. ${last.why}`);
+  die(`${last.cls} at the deadline — the deployment did not propagate within ${(DEADLINE_MS / 1000).toFixed(0)}s. ${last.why}`);
 }
 
 /* =====================================================================================

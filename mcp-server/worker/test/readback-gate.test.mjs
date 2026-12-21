@@ -218,6 +218,29 @@ test("the WRONG build serving healthily FAILS — identity, not just shape", asy
   assert.match(r.stderr, /built_from|identity/i, r.stderr);
 });
 
+test("propagation lag with the SAME tool surface is tolerated: the old build answers first, gate PASSES", async () => {
+  /* 2026-12-17: a release that changed no tool deployed, and the gate's first readback met the previous build
+     (same tools, its own built_from) and failed it at once as WRONG-BUILD; the new build was live about 40 s later. */
+  let lists = 0;
+  const server = fakeWorker((_n, msg) => {
+    if (msg.method === "tools/list") lists++;
+    return healthy(msg, NEW_TOOLS, lists <= 1 ? "0ldbuil" : EXPECT_BUILT_FROM);
+  });
+  const r = await runGate(server, { deadlineMs: 8000 });
+  assert.equal(r.code, 0, r.stderr || r.stdout);
+  assert.match(r.stdout, /readback OK/i, r.stdout);
+  assert.match(r.stdout, /WRONG-BUILD .* waiting/i, "the foreign build was waited out, not passed");
+});
+
+test("a foreign build that never gives way FAILS at the deadline as WRONG-BUILD", async () => {
+  const server = fakeWorker((_n, msg) => healthy(msg, NEW_TOOLS, "0therbd"));
+  const t0 = Date.now();
+  const r = await runGate(server, { deadlineMs: 1200 });
+  assert.notEqual(r.code, 0, r.stdout);
+  assert.ok(Date.now() - t0 < 25_000, "gate did not terminate near its deadline");
+  assert.match(r.stderr, /WRONG-BUILD at the deadline/, r.stderr);
+});
+
 test("a stale build that never propagates FAILS at the deadline rather than hanging or passing", async () => {
   const server = fakeWorker((_n, msg) => healthy(msg, OLD_TOOLS, "0ldbuil"));
   const t0 = Date.now();

@@ -1,5 +1,17 @@
 # Changelog
 
+## Incoming evidence — 2026-12-21
+
+Added 1 source quotations to Incoming evidence. No model inputs changed.
+
+## Incoming evidence — 2026-12-17 (no number changed)
+
+- The research annex gains its **Incoming evidence** page, with its first 4 items. Each is one sentence copied
+  exactly from its source, shown in quotation marks with the site that published it, the publication date read from
+  that page and the link; the site adds no figure, summary or claim of its own. Each sentence was found character for character in
+  one paragraph of prose on its source page, read in that paragraph, and read against a saved copy of its source by
+  this release's review. No preset, parameter or computed number changed.
+
 ## Scenario names — 2026-10-11 (no number changed)
 
 - The calculator's median preset, until now "Central scenario", is the **lead-adjusted baseline**: the public-data

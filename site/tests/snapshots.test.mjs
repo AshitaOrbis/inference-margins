@@ -1462,7 +1462,9 @@ assert("dsv4's own blend beats replay's under 'deepseek'", settings("dsv4", "dee
       badArgResults.map(result => `${result.status}:${result.stderr.trim()}`).join(" | "));
     P.assert("publish entrypoint is executable as documented",
       (fs.statSync(publishUrl).mode & 0o111) !== 0);
-    const replaceAt = publish.indexOf('find "$PUBLIC_REAL" -mindepth 1');
+    const replaceAt = publish.indexOf('cp -r "$STAGE"/. "$PUBLIC_REAL"/');
+    const detachAt = publish.indexOf('worktree add --quiet --detach --no-checkout');
+    const seedAt = publish.indexOf('read-tree "$PUBLIC_HEAD"');
     const fetchOriginAt = publish.indexOf('remote get-url --all origin');
     const pushOriginAt = publish.indexOf('remote get-url --push --all origin');
     // The expected-origin set is parsed, not merely detected: every entry must be a canonical
@@ -1493,7 +1495,9 @@ assert("dsv4's own blend beats replay's under 'deepseek'", settings("dsv4", "dee
         && /PUBLIC_HEAD" = "\$ORIGIN_MAIN"/.test(publish)
         && /git push origin HEAD:main/.test(publish)
         && fetchOriginAt >= 0 && fetchOriginAt < replaceAt
-        && pushOriginAt >= 0 && pushOriginAt < replaceAt);
+        && pushOriginAt >= 0 && pushOriginAt < replaceAt
+        && Math.max(fetchOriginAt, pushOriginAt) < detachAt && detachAt < seedAt && seedAt < replaceAt
+        && !publish.includes('find "$PUBLIC_REAL" -mindepth 1'));
     const versionAt = publish.indexOf('SOURCE_VERSION="$(node -');
     P.assert("publish resolves and validates the engine version before destructive replacement",
       versionAt >= 0

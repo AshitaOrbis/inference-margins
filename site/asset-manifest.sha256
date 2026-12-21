@@ -20,10 +20,10 @@ e0c764a8e9e1cce92163c55bac4b2ad6cd4cf8c696ce2289ab5c41565e65b7e2  ./fonts/playfa
 c1df4596be5029233ed2afbb8b2f6ea20784b3fb1aa5d6b5c6519ccd85eb3dfb  ./fonts/source-serif-4-latin-var.woff2
 0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d  ./fonts/space-grotesk-latin-var.woff2
 2103985ec086c320e15716abab1dc105e868634c4fc92f0f57ee8097d76b8850  ./glossary.html
-76d2637085402ce2d5caebe07bcdf77c42a29a897edc81bed5d6bcdfd89239ed  ./index.html
+78d56ee927016ef1536343aee5fc56e3c6ede1b7e1966d05910aed5a8a32cc39  ./index.html
 a133653aedb9e0d80f129c028ebc0c68fc9242c56328ff59ceccd87bd06f051a  ./research/analyst-divergence.html
 8a9dd811a390aee4953786e40fcab33957da75a0725c391b7080c9212d4a87af  ./research/anthropic-gptpro.html
-365f13ee1a70a4f238b4ea4c60e21878a1539d9089c92a6a49b47992d6968775  ./research/changelog.html
+1fac86423051174259326cb92e79f7900b4d8d84772682cd5f9ee74e4acc1e3b  ./research/changelog.html
 d3dbd9ecfd0b54f5c746925cec276a125cf69ee06cf55cbbe494971909712904  ./research/chinese-accel-ascend-websweep.html
 fdab556b9df219069862e9333efa355c9826232b82c332f18dbe400d4b3f558c  ./research/chinese-accel-gptpro.html
 e7d7f369c2ae8c7f87535b988625dd7181c88a1b5afcec1115ee3c28e6790d9a  ./research/chinese-accel-h800-h20-websweep.html
@@ -61,7 +61,8 @@ ae6196e30bbf83a6317e4af76716cf578d5cb5737401cb515273d4af0a48a756  ./research/gpt
 766365f51ee7acac2dd6c3bfdc3cc76cbbd6e07396a4b1a7c200f0ce51faba4f  ./research/grok-sweep-glm-gb300.html
 87742b4072716a0a3d60f591d952d9f7902aa310f256ae3bd9edc06a6a224815  ./research/grok-sweep-margin-claims.html
 dc08db37101940ffd47203b872c726990425f74e2f826cd5d336791b3aa1bb56  ./research/grounding-ledger.html
-eebbf9d17e0d0d60839793cd12215acf42aa221a6262643304b7e904f04d405f  ./research/index.html
+d379cc9c93c728ac80503f25f22c84ddcaf620130868bf9c62f22a3057f5d28b  ./research/incoming-evidence.html
+2dfe1cbde5cf735c5411e8851a18fd41b04cf6dadb007cf96fb4a77289c5aac4  ./research/index.html
 7550a207dc763bed3ec941a0060aba5c2fdcf8675c1fa0c0bfcc45f99ac9fead  ./research/input-cost-reconstruction.html
 34443fee1a33f907adc1226b7f4c441d7dbf9367447dd87d7fc43f800aaa0062  ./research/kimi-k3-astra-pro.html
 bcf0b09cfa1b9189c5ab0cdcb686e0ad98c8be2a834720d6c7b40fdfedea8a92  ./research/methods-loao.html
@@ -137,7 +138,7 @@ d118bca316c898f1ab50ac3b7c635528a77e6eb322c4ae7ac36590a7dc9129a5  ./tests/roofli
 e1fd1774e9beaaf77ed00dfdf6fd0d11a7f9223c269d4ef67e5f556c7bab1a5c  ./tests/roofline-parallel-diff.mjs
 4354a10ee907416c4217770f4f658decbea583b6a615b830f5c15e84445f7339  ./tests/run-app-tests.sh
 c66627596364eec1ed236d014b497f0b7d23f87295264d3ade01d68294872ea7  ./tests/site-links.test.mjs
-eb9a39e8fb09bbbbee8cd09213a77e09fd6a38567224425324f27fc35699724b  ./tests/snapshots.test.mjs
+ebdf8c878ea8941ad998a674bef655a1d2e6e78b45587a883599bd74b1392024  ./tests/snapshots.test.mjs
 2301031ea02f4cd88ef58bb0d05e676635a2847632dfcc1cfb06d460205180d6  ./tests/t4-historical-pins.mjs
 e62c5cfbaf396ba9fb33aea12aa0be5702544cb539d9a33ad6955c29714932fa  ./tests/tariff-contract.mjs
 74bad15f438ea71184e500c050af83b61203b1f1612c3834062acba1276134c8  ./tests/traffic-contract.test.mjs
