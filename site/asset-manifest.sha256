@@ -20,7 +20,7 @@ e0c764a8e9e1cce92163c55bac4b2ad6cd4cf8c696ce2289ab5c41565e65b7e2  ./fonts/playfa
 c1df4596be5029233ed2afbb8b2f6ea20784b3fb1aa5d6b5c6519ccd85eb3dfb  ./fonts/source-serif-4-latin-var.woff2
 0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d  ./fonts/space-grotesk-latin-var.woff2
 2103985ec086c320e15716abab1dc105e868634c4fc92f0f57ee8097d76b8850  ./glossary.html
-78d56ee927016ef1536343aee5fc56e3c6ede1b7e1966d05910aed5a8a32cc39  ./index.html
+2fca022a0ebeb1210229d71340e45f15e8b53d5cf856c193762a573eeb368b4b  ./index.html
 a133653aedb9e0d80f129c028ebc0c68fc9242c56328ff59ceccd87bd06f051a  ./research/analyst-divergence.html
 8a9dd811a390aee4953786e40fcab33957da75a0725c391b7080c9212d4a87af  ./research/anthropic-gptpro.html
 1fac86423051174259326cb92e79f7900b4d8d84772682cd5f9ee74e4acc1e3b  ./research/changelog.html
@@ -100,7 +100,7 @@ c57a6a2b476d3075cf7e89c2bb5a76cfe2bd6cea9bbcd99d42f4a0f138495ed8  ./research/rev
 18fe6b3bd7e712948cbff0d1dddc9f58e9980b0e3843301759218c2a9d122860  ./research/xai-gptpro.html
 21e7958930b88c88f2386d9baab7eb0144e18d5aea22c7c55963d284fa866ec5  ./research/zhipu-gptpro.html
 16ceb5ee3e0dc13aa9adf31a3ebbe45a1d965b8c2b9f72eaf84e5911e140ed95  ./robots.txt
-b01ad7a9d918e8a6f4323579da28c5500cd21e54005d02591455d65465cda0cc  ./share-card.png
+be7922bf560abbc319ffccb125c2cce0425aae0e86ec29c603995a2f78b1b803  ./share-card.png
 fdba3f8e1af289473a8f2e86d2bdbb6b9b4df4c7c97093d886b86fbab73b64f3  ./styles.css
 e5116ac0225573d42c893eed77fe4b264e411ce14b8795dc05a7490bb08888b8  ./tests/archived/README.md
 4e17c99bbd6b296d128429487c71518bf7df920e0137ba3b03045ff85f02d98b  ./tests/archived/fixtures-baseline-v211.json
@@ -132,7 +132,7 @@ fc75ccabf142a4a9b1dae67eafab76697860c1317b83aa5b48304cfb3a8ed098  ./tests/loao.m
 b3a322fc0700fbfdf9fbac6ff55f9dd27c995a5785714e46ade3d6ffca4519f6  ./tests/mix-band.test.mjs
 b5dcad7b9bd5f654830446085cc8c651bb7a7baede2b9b90cc00d6f22b7bf356  ./tests/permalink-defaults-move.test.mjs
 eb0fd33737acb5d46bb22ca240573b52fc022574d9eba86da362cd7653660346  ./tests/provenance-inputs.mjs
-8ed17a0065375c8774d5d7f398bcdc2666c333a9fc66d292231a8f1bd3f78c03  ./tests/render-parity-r1.test.mjs
+a50cb7dac2f696d7b7bac45ca0a0406df93306a8b45d2196564d3f7d96a02fdb  ./tests/render-parity-r1.test.mjs
 43546da8873121fded2244738709d77235d52c23f7bd5a2c42231f535be589cf  ./tests/roofline-core.test.mjs
 d118bca316c898f1ab50ac3b7c635528a77e6eb322c4ae7ac36590a7dc9129a5  ./tests/roofline-diagnostic.mjs
 e1fd1774e9beaaf77ed00dfdf6fd0d11a7f9223c269d4ef67e5f556c7bab1a5c  ./tests/roofline-parallel-diff.mjs
