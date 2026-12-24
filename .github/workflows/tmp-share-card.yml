@@ -1,0 +1,31 @@
+name: tmp share card
+# Temporary, for one run on a draft pull request: draws the share card and runs the suites the gate has not reached.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Draw the card
+        run: |
+          google-chrome --version
+          node scripts/build-share-card.mjs
+          sha256sum site/share-card.png design/share-card/values.json
+          git diff --stat
+          echo "PNG-BEGIN"; base64 -w 4000 site/share-card.png; echo "PNG-END"
+          echo "VAL-BEGIN"; base64 -w 4000 design/share-card/values.json; echo "VAL-END"
+      - name: Suites after the card
+        if: always()
+        run: |
+          rc=0
+          for t in share-card share-card-cdp s10-hub-cdp s10-dota-cdp control-routes-cdp; do
+            if node tests/$t.test.mjs > /tmp/$t.log 2>&1; then echo "SUITE PASS $t"; else echo "SUITE FAIL $t"; grep -E '^FAIL|Error' /tmp/$t.log | cut -c1-600 | head -20; rc=1; fi
+          done
+          if bash tests/run-app-tests.sh > /tmp/app.log 2>&1; then echo "SUITE PASS app"; else echo "SUITE FAIL app"; tail -40 /tmp/app.log | cut -c1-600; rc=1; fi
+          exit $rc
