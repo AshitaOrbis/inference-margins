@@ -46,10 +46,13 @@ const served = readFileSync(join(ROOT, "site", "share-card.png"));
 const fresh = await renderCard(rec.values);
 assert("a fresh render of the recorded values passes the required-element audit", fresh.audit.problems.length === 0, fresh.audit.problems.join("; "));
 const d = await pngDiff(fresh.png, served);
-// Re-renders are byte-identical on one machine (0 differing pixels, measured 2026-09-27); 0.02% (151 px) leaves room
-// for anti-aliasing drift only — a recoloured 5 px accent bar alone is ~1,100 px and fails.
-assert("the served PNG shows what the recorded values render to (≤ 0.02% of pixels differ beyond tolerance)",
-  !d.sizeMismatch && d.share <= 0.0002, JSON.stringify(d));
+// Re-renders are byte-identical on one machine (0 differing pixels, measured 2026-09-27), but not across Chrome and font-stack
+// versions: GitHub's runner differed from the served card on 1,677 pixels (0.22%, 2026-12-24). So the 0.02% limit (151 px) applies to
+// pixels edge drift cannot explain; a recoloured 5 px accent bar alone is ~1,100 of those and fails. All differing
+// pixels together stay under 0.5%: the whole text moved by one pixel is ~5%.
+console.log(`# share card pixels: ${JSON.stringify(d)}`);
+assert("the served PNG shows what the recorded values render to (≤ 0.02% of pixels beyond edge drift, ≤ 0.5% differing at all)",
+  !d.sizeMismatch && d.unmatchedShare <= 0.0002 && d.share <= 0.005, JSON.stringify(d));
 
 /* SERVED BOUNDARY: fetch the page over loopback HTTP, read the og:image the crawler would read, and fetch THAT. */
 const TYPES = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml" };

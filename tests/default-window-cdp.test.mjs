@@ -613,7 +613,8 @@ async function main() {
          activation and storage observation is checked as before. An outer gate's deadline still applies independently.
          The load average is read BEFORE the sweeps start, so on its own it calls a small idle host uncontended and misses the
          contention the sweeps are about to create. Their own demand is added: about two busy processes per browser. On GitHub's
-         4-CPU runner the sweeps need roughly 360-465 s (four runs, 2026-12-03 to 2026-12-23), and the bare load gave them 200 s. */
+         4-CPU runner the sweeps took 260 s when they could finish (2026-12-24) and appear to have needed about 360-465 s in four
+         earlier runs that the 200 s of the bare load cut short. */
       const SWEEP_COUNT = 5, BUSY_PROCESSES_PER_SWEEP = 2;
       const sweepLoad = (loadavg()[0] + SWEEP_COUNT * BUSY_PROCESSES_PER_SWEEP) / availableParallelism();
       const sweepBoundMs = Math.ceil(200000 * Math.min(4, Math.max(1, Number.isFinite(sweepLoad) ? sweepLoad : 1)));

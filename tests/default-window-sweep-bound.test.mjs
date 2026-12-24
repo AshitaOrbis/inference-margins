@@ -28,7 +28,7 @@ test("a host with room for the sweeps retains the 200 s sweep deadline", () => {
 
 test("a small idle host is given time for the load the sweeps themselves add", () => {
   /* GitHub's 4-CPU runner, at the load averages its logs recorded before the sweeps began (0.38 to 0.64 per CPU).
-     The sweeps needed up to about 465 s there. */
+     The sweeps appear to have needed up to about 465 s there. */
   assert.equal(sweep(0.38 * 4, 4).timers[0].ms, 576000);
   assert.equal(sweep(0.64 * 4, 4).timers[0].ms, 628000);
   assert.equal(sweep(0, 4).timers[0].ms, 500000);

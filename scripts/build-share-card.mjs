@@ -240,7 +240,36 @@ export async function renderCard(values) {
   }
 }
 
-// Pixel comparison of two PNGs in the browser: the share of pixels whose largest channel difference exceeds tol.
+// Compare two RGBA images of one size. `differing` counts pixels whose largest channel difference exceeds tol.
+// `unmatched` counts those that anti-aliasing cannot explain: another Chrome or font rasteriser draws the same glyph
+// with slightly different edge pixels, but each of those still lies within tol of the colour range its 3x3
+// neighbourhood has in the other image. A recoloured, missing or changed element, or one moved by more than a pixel or two, does not. Both directions
+// are checked, so an element present in only one of the images counts whichever one it is in.
+// Self-contained: pngDiff runs this function's own source inside the page.
+export function comparePixels(da, db, width, height, tol = 24) {
+  const explained = (p, q, x, y) => {
+    for (let k = 0; k < 3; k++) {
+      let lo = 255, hi = 0;
+      for (let j = Math.max(0, y - 1); j <= Math.min(height - 1, y + 1); j++)
+        for (let i = Math.max(0, x - 1); i <= Math.min(width - 1, x + 1); i++) {
+          const v = q[(j * width + i) * 4 + k]; if (v < lo) lo = v; if (v > hi) hi = v;
+        }
+      const v = p[(y * width + x) * 4 + k]; if (v < lo - tol || v > hi + tol) return false;
+    }
+    return true;
+  };
+  let differing = 0, unmatched = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    if (Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2])) <= tol) continue;
+    differing++;
+    if (!explained(da, db, x, y) || !explained(db, da, x, y)) unmatched++;
+  }
+  const total = width * height;
+  return { differing, unmatched, total, share: differing / total, unmatchedShare: unmatched / total };
+}
+
+// comparePixels on two PNGs, decoded by the browser.
 export async function pngDiff(a, b, tol = 24) {
   return withTab(async (send) => {
     const expr = `(async () => {
@@ -248,9 +277,7 @@ export async function pngDiff(a, b, tol = 24) {
       const [A, B] = await Promise.all([load(${JSON.stringify(a.toString("base64"))}), load(${JSON.stringify(b.toString("base64"))})]);
       if (A.width !== B.width || A.height !== B.height) return JSON.stringify({ sizeMismatch: [A.width, A.height, B.width, B.height] });
       const px = (img) => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height).data; };
-      const da = px(A), db = px(B); let diff = 0;
-      for (let i = 0; i < da.length; i += 4) if (Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2])) > ${tol}) diff++;
-      return JSON.stringify({ differing: diff, total: da.length / 4, share: diff / (da.length / 4) });
+      return JSON.stringify((${comparePixels.toString()})(px(A), px(B), A.width, A.height, ${tol}));
     })()`;
     return JSON.parse(await evalExpr(send, expr));
   });

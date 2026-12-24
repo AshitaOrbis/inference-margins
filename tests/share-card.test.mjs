@@ -10,7 +10,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderTagBlock, TAG_BEGIN, TAG_END, SITE_ORIGIN } from "../scripts/build-share-card.mjs";
+import { renderTagBlock, comparePixels, TAG_BEGIN, TAG_END, SITE_ORIGIN } from "../scripts/build-share-card.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
@@ -88,6 +88,35 @@ const faces = [...index.matchAll(/<p class="est-median">([^<]*)<\/p>\s*<p class=
 assert("the two estimate faces in index.html match the card's recorded estimates",
   faces.length === 2 && faces.every(([med, rng], i) => med === rec.values.estimates[i].median && rng.replace(/\s+/g, " ") === rec.values.estimates[i].range),
   JSON.stringify({ faces, recorded: rec.values.estimates.map((e) => [e.median, e.range]) }));
+
+// 7. the pixel comparison the browser half relies on: edge drift is told apart from a change to the picture
+{
+  const W = 60, H = 40, BG = [5, 5, 5], INK = [240, 240, 242], BAR = [123, 97, 255];
+  // A 5 px accent bar and a 6 px letter stem whose two edge columns carry the given anti-aliasing coverage.
+  const draw = ({ edge = [0.5, 0.5], bar = BAR, stem = 30 } = {}) => {
+    const px = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let c = BG;
+      if (y >= 5 && y < 35) {
+        if (x >= 5 && x < 10) c = bar;
+        else if (stem !== null && x >= stem && x < stem + 6) {
+          const cover = x === stem ? edge[0] : x === stem + 5 ? edge[1] : 1;
+          c = BG.map((v, k) => v + (INK[k] - v) * cover);
+        }
+      }
+      px.set([...c, 255], (y * W + x) * 4);
+    }
+    return px;
+  };
+  const diff = (other) => comparePixels(draw(), draw(other), W, H);
+  const same = diff({}), drift = diff({ edge: [0.3, 0.7] }), recoloured = diff({ bar: [255, 80, 60] }), gone = diff({ stem: null }), moved = diff({ stem: 34 });
+  assert("pixels: identical images do not differ", same.differing === 0 && same.unmatched === 0, JSON.stringify(same));
+  assert("pixels: edge drift differs, and is explained", drift.differing === 60 && drift.unmatched === 0, JSON.stringify(drift));
+  assert("pixels: a recoloured accent bar is not explained", recoloured.unmatched === 150, JSON.stringify(recoloured));
+  assert("pixels: a missing element is not explained, whichever image lacks it",
+    gone.unmatched === 180 && comparePixels(draw({ stem: null }), draw(), W, H).unmatched === 180, JSON.stringify(gone));
+  assert("pixels: an element moved by 4 px is not explained", moved.unmatched > 0, JSON.stringify(moved));
+}
 
 console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL SHARE-CARD CHECKS PASS");
 process.exit(failures ? 1 : 0);
