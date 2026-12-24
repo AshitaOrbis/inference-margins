@@ -5,8 +5,8 @@
     630
   ],
   "png": "site/share-card.png",
-  "png_sha256": "b01ad7a9d918e8a6f4323579da28c5500cd21e54005d02591455d65465cda0cc",
-  "template_sha256": "a624e053559a265491b6e2ee648589d12775b737c2efa9664fc471d3df7fe550",
+  "png_sha256": "be7922bf560abbc319ffccb125c2cce0425aae0e86ec29c603995a2f78b1b803",
+  "template_sha256": "29a63acf59fc31642bcecd8abd084d5202d44ffc7910c489e5e811c743aeec5b",
   "read_from": "site/index.html rendered at 1440×900, default skin/theme, no storage",
   "values": {
     "headline": "≈82%",
@@ -22,13 +22,13 @@
         "who": "GPT-5.6 Pro",
         "median": "83.1%",
         "range": "68 – 92%",
-        "basis": "undiscounted list · stated range"
+        "basis": "Billed at undiscounted list price · its author's stated range"
       },
       {
         "who": "Fable 5",
         "median": "≈77%",
         "range": "65 – 82%",
-        "basis": "effective price · stated range"
+        "basis": "Billed at the effective price · its author's stated range"
       }
     ],
     "title": "Frontier Inference Margins — interactive cost model"

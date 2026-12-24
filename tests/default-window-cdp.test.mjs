@@ -610,10 +610,15 @@ async function main() {
         for (const k of ["__proto__", "constructor", "toString"]) localStorage.removeItem(k); return ok; })()`;
       /* The five sweeps run concurrently in isolated browser profiles. Under host contention, scale their wall-clock allowance
          by load per available CPU, capped at 4x so a stuck browser still fails. Only the deadline changes: every model, scenario,
-         activation and storage observation is checked as before. An outer gate's deadline still applies independently. */
-      const sweepLoad = loadavg()[0] / availableParallelism();
+         activation and storage observation is checked as before. An outer gate's deadline still applies independently.
+         The load average is read BEFORE the sweeps start, so on its own it calls a small idle host uncontended and misses the
+         contention the sweeps are about to create. Their own demand is added: about two busy processes per browser. On GitHub's
+         4-CPU runner the sweeps took 260 s when they could finish (2026-12-24) and appear to have needed about 360-465 s in four
+         earlier runs that the 200 s of the bare load cut short. */
+      const SWEEP_COUNT = 5, BUSY_PROCESSES_PER_SWEEP = 2;
+      const sweepLoad = (loadavg()[0] + SWEEP_COUNT * BUSY_PROCESSES_PER_SWEEP) / availableParallelism();
       const sweepBoundMs = Math.ceil(200000 * Math.min(4, Math.max(1, Number.isFinite(sweepLoad) ? sweepLoad : 1)));
-      console.log(`# W-4u sweep deadline: ${sweepBoundMs / 1000} s (load per CPU: ${sweepLoad.toFixed(2)})`);
+      console.log(`# W-4u sweep deadline: ${sweepBoundMs / 1000} s (load per CPU with the sweeps running: ${sweepLoad.toFixed(2)})`);
       /* Astra round 12 F6: a sweep that cannot finish returns an error, which fails its rows, instead of holding the whole mode. */
       const withinBound = (p, ms, what) => new Promise(resolve => {
         const t = setTimeout(() => resolve({ error: what + " did not finish within " + (ms / 1000) + " s" }), ms); t.unref();
@@ -648,6 +653,7 @@ async function main() {
         ["native traffic with a reader default stored (Custom model, Fable 5 estimate)", {}, `localStorage.setItem("im_default_scenario_v1", JSON.stringify({ model: "custom", persp: "fable-r3" }))`],
         ["after a slider edit on every state", { edit: true }],
       ];
+      assert("W-4u the deadline is sized for every sweep that runs", SWEEP_SPECS.length === SWEEP_COUNT, `${SWEEP_SPECS.length} sweeps, sized for ${SWEEP_COUNT}`);
       const sweepResults = await Promise.all(SWEEP_SPECS.map(([, spec, setup]) => runSweep(spec, setup)));
       judge(SWEEP_SPECS[0][0], sweepResults[0]);
       const cE = judge(SWEEP_SPECS[1][0], sweepResults[1]);
